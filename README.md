@@ -5,7 +5,7 @@ Android や PC の Chrome で開いた Web コントローラーから操作し�
 
 > **4WD 版に移行中です。** タミヤ ダブルギヤボックス 2 箱（FA-130 ×4）で 4 輪を回し、TPU で印刷したパドル付きタイヤで砂の上も走れるようにします。計算では今の 2 輪版の 2 倍以上の速さになります（実測はまだ）。
 > - 済み: ファーム（`MAX_DUTY`）、配線（DRV8833 ×2）、タイヤのスクリプト（`cad/RcTire`）、部品表
-> - まだ: 底板（`cad/RcCarChassis`）。ギヤボックスの実物を測ってから作り直します
+> - まだ: 底板（`cad/RcCarChassis`）。ギヤボックスの実物を測ってから作り直します（測る項目と設計方針は [docs/gearbox-4wd.md](docs/gearbox-4wd.md)）
 
 ![完成イメージ](docs/images/car_complete.png)
 
