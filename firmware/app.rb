@@ -121,8 +121,16 @@ class Car
   private
 
   def move(left, right)
-    @left.speed  = left * MAX_SPEED / 100
-    @right.speed = right * MAX_SPEED / 100
+    @left.speed  = clamp100(left) * MAX_SPEED / 100
+    @right.speed = clamp100(right) * MAX_SPEED / 100
+  end
+
+  # 100 を超える入力で MAX_SPEED を突破しないよう、先に -100..100 にそろえる
+  # (PicoRuby で Comparable#clamp が使えるとは限らないので比較で書く)
+  def clamp100(value)
+    value = 100 if value > 100
+    value = -100 if value < -100
+    value
   end
 end
 
@@ -149,15 +157,18 @@ uart.start do
   #   "X"        おどる
   while (line = uart.gets_nonblock)
     args = line.strip.split(" ")
+    # 空行や知らないコマンドではフェイルセーフのカウントを戻さない
     case args[0]
     when "D"
       car.drive(args[1].to_i, args[2].to_i)
+      idle_ticks = 0
     when "S"
       car.stop
+      idle_ticks = 0
     when "X"
       car.dance
+      idle_ticks = 0
     end
-    idle_ticks = 0
   end
 
   car.tick
