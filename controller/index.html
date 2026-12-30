@@ -103,6 +103,7 @@ let device = null, rx = null;
 let speed = 70;
 let current = null;      // 押している方向
 let timer = null;
+let activePointerId = null; // いま方向を決めている指
 let writing = false, pending = null;
 let connecting = false;
 let connId = 0;
@@ -133,6 +134,7 @@ function driveCmd(dir) {
 }
 
 function press(dir) {
+  if (!rx) return; // 未接続ならボタンを光らせず、送信タイマーも動かさない
   current = dir;
   highlight();
   send(driveCmd(dir));
@@ -141,6 +143,7 @@ function press(dir) {
 }
 
 function release() {
+  activePointerId = null;
   if (current === null) return;
   current = null;
   clearInterval(timer);
@@ -209,9 +212,16 @@ async function connect() {
 $("connect").addEventListener("click", connect);
 
 document.querySelectorAll("#pad button").forEach((b) => {
-  b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); press(b.dataset.dir); });
-  b.addEventListener("pointerup", release);
-  b.addEventListener("pointercancel", release);
+  b.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    b.setPointerCapture(e.pointerId);
+    press(b.dataset.dir);
+    if (current !== null) activePointerId = e.pointerId;
+  });
+  // 別の指を離しても止めない。方向を決めている指が離れたときだけ止める
+  const up = (e) => { if (e.pointerId === activePointerId) release(); };
+  b.addEventListener("pointerup", up);
+  b.addEventListener("pointercancel", up);
   b.addEventListener("contextmenu", (e) => e.preventDefault());
 });
 
