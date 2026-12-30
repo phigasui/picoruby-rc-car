@@ -104,6 +104,8 @@ let speed = 70;
 let current = null;      // 押している方向
 let timer = null;
 let writing = false, pending = null;
+let connecting = false;
+let connId = 0;
 
 const $ = (id) => document.getElementById(id);
 const status = (text, on = false) => { $("status").textContent = text; $("status").classList.toggle("on", on); };
@@ -111,14 +113,17 @@ const status = (text, on = false) => { $("status").textContent = text; $("status
 async function send(cmd) {
   if (!rx) return;
   if (writing) { pending = cmd; return; } // 書き込み中は最新の 1 つだけ残す
+  const id = connId;
   writing = true;
   try {
     await rx.writeValueWithoutResponse(new TextEncoder().encode(cmd + "\n"));
   } catch (e) {
     console.warn(e);
   } finally {
-    writing = false;
-    if (pending) { const p = pending; pending = null; send(p); }
+    if (id === connId) {
+      writing = false;
+      if (pending !== null) { const p = pending; pending = null; send(p); }
+    }
   }
 }
 
@@ -153,27 +158,51 @@ function setConnected(on) {
   $("connect").textContent = on ? "きる" : "つなぐ";
 }
 
+function onDisconnected() {
+  connId++;
+  rx = null;
+  writing = false;
+  pending = null;
+  release();
+  setConnected(false);
+  status("きれちゃった。もういちど「つなぐ」を おしてね");
+}
+
 async function connect() {
   if (!navigator.bluetooth) {
     status("この ブラウザは Bluetooth が つかえないよ。Chrome で ひらいてね");
     return;
   }
+  if (connecting) return;
   if (device && device.gatt.connected) { device.gatt.disconnect(); return; }
+  connecting = true;
+  let nextDevice = null;
   try {
     status("くるまを えらんでね…");
-    device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [NUS] });
-    device.addEventListener("gattserverdisconnected", () => {
-      rx = null; release(); setConnected(false); status("きれちゃった。もういちど「つなぐ」を おしてね");
-    });
+    nextDevice = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [NUS] });
+    if (device && device !== nextDevice) device.removeEventListener("gattserverdisconnected", onDisconnected);
+    device = nextDevice;
+    device.removeEventListener("gattserverdisconnected", onDisconnected);
+    device.addEventListener("gattserverdisconnected", onDisconnected, { once: true });
     status("つないでいるよ…");
     const server = await device.gatt.connect();
     const service = await server.getPrimaryService(NUS);
-    rx = await service.getCharacteristic(RX);
+    const ch = await service.getCharacteristic(RX);
+    connId++;
+    writing = false;
+    pending = null;
+    rx = ch;
     setConnected(true);
     status(`${device.name || "くるま"} と つながったよ！`, true);
   } catch (e) {
+    if (nextDevice) {
+      nextDevice.removeEventListener("gattserverdisconnected", onDisconnected);
+      if (nextDevice.gatt && nextDevice.gatt.connected) nextDevice.gatt.disconnect();
+    }
     console.warn(e);
     status("つなげなかったよ。くるまの でんげんを みてね");
+  } finally {
+    connecting = false;
   }
 }
 
