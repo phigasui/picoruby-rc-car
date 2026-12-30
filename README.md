@@ -104,3 +104,11 @@ DANCE = [              # おどりの動き [左, 右, 何秒]
 - PicoRuby 4.x で `require 'pwm'` が必要かどうか（`app.rb` では、失敗しても止まらないように書いてある）
 - TT モーターの取付穴の位置（製品によって違う）
 - `BLE::UART` に Android の Chrome からつなげるか。PicoRuby の BLE はまだ実験的な機能で、Mac との組み合わせでしか試されていない
+
+## 構文チェック（CI）
+
+PR と main への push で GitHub Actions（`.github/workflows/ci.yml`）が `script/check.sh` を実行する。手元でも同じコマンドで確認できる。
+
+- `firmware/*.rb`: `ruby -wc`
+- `cad/*/*.py`: Python の `ast.parse`
+- `controller/*.html`: タグの対応チェックと、inline script の `node --check`
